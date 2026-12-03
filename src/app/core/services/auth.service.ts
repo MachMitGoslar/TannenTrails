@@ -139,8 +139,7 @@ export class AuthService {
           const credential = OAuthProvider.credentialFromResult(result);
           const token = credential?.accessToken;
 
-          console.log('OICD2 login successful, token:', token);
-          console.log('User info:', result);
+          console.log('OICD2 login successful');
 
           fetch('https://preview.backend.goslar-id.ceconsoft.de/connect/userinfo', {
             method: 'GET',
