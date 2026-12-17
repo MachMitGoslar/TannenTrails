@@ -16,12 +16,11 @@ import {
   IonCardContent,
   IonIcon,
   IonButton,
-  IonSpinner,
 } from '@ionic/angular/standalone';
 import { Station } from 'src/app/core/models/station.model';
 import { StationData, QuestionData } from 'src/app/core/models/dataset';
 import { ActivatedRoute } from '@angular/router';
-import { MultipleChoiceQuestion } from 'src/app/core/models/questions.model';
+import { MultipleChoiceQuestion, Question } from 'src/app/core/models/questions.model';
 import { map, Observable } from 'rxjs';
 import { LocationService } from 'src/app/core/services/location-service';
 import { headingTo, insideCircle } from 'geolocation-utils';
@@ -47,7 +46,6 @@ import { StarsAnimationComponent } from '../../components/animations/stars/stars
     IonCardContent,
     IonIcon,
     IonButton,
-    IonSpinner,
     CommonModule,
     FormsModule,
     RouterModule,
@@ -56,7 +54,8 @@ import { StarsAnimationComponent } from '../../components/animations/stars/stars
   ],
 })
 export class StationPage implements OnInit {
-  station!: Station;
+  station: Station;
+  question: Question | undefined;
   heading: Observable<string> = new Observable<string>();
   headingToStation: string = '';
   distanceToStation: Observable<number> = new Observable<number>();
@@ -71,12 +70,10 @@ export class StationPage implements OnInit {
   private gameService = inject(GameService);
 
   constructor() {
+    // stationExistsGuard guarantees a known id.
     const stationId = this.route.snapshot.paramMap.get('id');
-    if (stationId === null) {
-      throw new Error('Station ID is null');
-    }
     this.station = StationData.find(s => s.id === stationId)!;
-    this.station.question = QuestionData[stationId];
+    this.question = QuestionData[this.station.id];
     if (this.gameService.isStationSolved(this.station)) {
       this.questionAnsweredSuccessfully = true;
       this.successAnimationDone = true;
