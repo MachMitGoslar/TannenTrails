@@ -221,7 +221,7 @@ export class ProgressModalComponent implements OnInit, OnDestroy {
    */
   async onLogin() {
     if (!this.email || !this.password) {
-      this.errorMessage = 'Please enter both email and password.';
+      this.errorMessage = 'Bitte gib E-Mail-Adresse und Passwort ein.';
       return;
     }
 
