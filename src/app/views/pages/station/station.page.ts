@@ -102,8 +102,11 @@ export class StationPage implements OnInit {
 
   setupDistanceObserver() {
     let station_pos = L.latLng(this.station.positionLat, this.station.positionLng);
+    // Needed here too: on reload or direct link to /station/:id the map never starts tracking.
+    this.locationService.startTracking();
+    const position$ = this.locationService.my_position$;
 
-    this.distanceToStation = this.locationService.watchPosition().pipe(
+    this.distanceToStation = position$.pipe(
       map(position => {
         if (position) {
           let distance = station_pos.distanceTo(
@@ -121,7 +124,7 @@ export class StationPage implements OnInit {
         }
       })
     );
-    this.heading = this.locationService.watchPosition().pipe(
+    this.heading = position$.pipe(
       map(
         position => {
           if (position) {

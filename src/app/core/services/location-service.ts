@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 import { Observable, BehaviorSubject, map } from 'rxjs';
 import { PathData } from '../models/dataset';
 import { insideCircle } from 'geolocation-utils';
+import { environment } from 'src/environments/environment';
 
 /** Subset of the browser's GeolocationPosition; also produced by the GPS mock. */
 export interface Position {
@@ -21,7 +22,10 @@ export class LocationService {
   public my_position$: BehaviorSubject<Position | null> = new BehaviorSubject<Position | null>(
     null
   );
+  /** Code of the last GeolocationPositionError; reset to null by the next valid position. */
+  public positionError$: BehaviorSubject<number | null> = new BehaviorSubject<number | null>(null);
   private currentWatchId: number | null = null;
+  private mockIntervalId: ReturnType<typeof setInterval> | null = null;
 
   constructor() {}
 
@@ -53,42 +57,70 @@ export class LocationService {
     return this.permissionGranted$.asObservable();
   }
 
-  private mockIntervalId?: ReturnType<typeof setInterval>;
-
-  watchPosition(mock: boolean = false): Observable<Position | null> {
-    if (mock) {
-      const data = PathData;
-      let index = 0;
-
-      if (this.mockIntervalId) clearInterval(this.mockIntervalId);
-
-      this.mockIntervalId = setInterval(() => {
-        const cur = data[index];
-        const next = data[(index + 1) % data.length];
-        const heading = this.bearingBetween(cur[0], cur[1], next[0], next[1]);
-
-        this.my_position$.next({
-          coords: {
-            latitude: cur[0],
-            longitude: cur[1],
-            accuracy: 5,
-            altitude: null,
-            altitudeAccuracy: null,
-            heading,
-            speed: 1.4, // ~5 km/h walking speed
-          },
-          timestamp: Date.now(),
-        });
-
-        index = (index + 1) % data.length;
-      }, 800); // slightly faster than real-time for easy testing
-
-      return this.my_position$.asObservable();
+  /**
+   * Starts position updates into `my_position$`. Idempotent: at most one browser watch
+   * (or, with `environment.mockGps`, one mock interval) runs at a time.
+   */
+  startTracking(): void {
+    if (environment.mockGps) {
+      this.startMock();
+      return;
+    }
+    if (this.currentWatchId !== null) return;
+    if (!navigator.geolocation) {
+      console.error('Geolocation is not supported by this browser');
+      return;
     }
 
-    this.setupPositionObservable();
+    this.currentWatchId = navigator.geolocation.watchPosition(
+      position => {
+        if (this.positionError$.value !== null) this.positionError$.next(null);
+        this.my_position$.next(position);
+      },
+      error => {
+        // Do NOT call my_position$.error() — that would permanently terminate the BehaviorSubject
+        console.error('Browser geolocation error:', error);
+        this.positionError$.next(error.code);
+        // The browser ends the watch on PERMISSION_DENIED; allow the next startTracking() to retry.
+        if (error.code === error.PERMISSION_DENIED && this.currentWatchId !== null) {
+          navigator.geolocation.clearWatch(this.currentWatchId);
+          this.currentWatchId = null;
+        }
+      },
+      {
+        enableHighAccuracy: true,
+        timeout: 10000,
+        maximumAge: 5000,
+      }
+    );
+  }
 
-    return this.my_position$.asObservable();
+  private startMock(): void {
+    if (this.mockIntervalId !== null) return;
+
+    const data = PathData;
+    let index = 0;
+
+    this.mockIntervalId = setInterval(() => {
+      const cur = data[index];
+      const next = data[(index + 1) % data.length];
+      const heading = this.bearingBetween(cur[0], cur[1], next[0], next[1]);
+
+      this.my_position$.next({
+        coords: {
+          latitude: cur[0],
+          longitude: cur[1],
+          accuracy: 5,
+          altitude: null,
+          altitudeAccuracy: null,
+          heading,
+          speed: 1.4, // ~5 km/h walking speed
+        },
+        timestamp: Date.now(),
+      });
+
+      index = (index + 1) % data.length;
+    }, 800); // slightly faster than real-time for easy testing
   }
 
   private bearingBetween(lat1: number, lng1: number, lat2: number, lng2: number): number {
@@ -98,26 +130,6 @@ export class LocationService {
     const y = Math.sin(Δλ) * Math.cos(φ2);
     const x = Math.cos(φ1) * Math.sin(φ2) - Math.sin(φ1) * Math.cos(φ2) * Math.cos(Δλ);
     return ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360;
-  }
-
-  setupPositionObservable() {
-    if (!navigator.geolocation) {
-      console.error('Geolocation is not supported by this browser');
-      return;
-    }
-
-    this.currentWatchId = navigator.geolocation.watchPosition(
-      position => this.my_position$.next(position),
-      error => {
-        // Log but do NOT call .error() — that would permanently terminate the BehaviorSubject
-        console.error('Browser geolocation error:', error);
-      },
-      {
-        enableHighAccuracy: true,
-        timeout: 10000,
-        maximumAge: 5000,
-      }
-    );
   }
 
   setupDistanceObserver(latLng: L.LatLng, radius: number): Observable<boolean> {

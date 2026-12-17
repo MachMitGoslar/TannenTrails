@@ -296,7 +296,8 @@ export class OverviewComponent implements OnInit, AfterViewInit {
   }
 
   setupLocation() {
-    this.locationService.watchPosition(environment.mockGps).subscribe(
+    this.locationService.startTracking();
+    this.locationService.my_position$.subscribe(
       position => {
         if (position != null) {
           console.log('Position:', position);
