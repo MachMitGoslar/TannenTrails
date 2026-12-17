@@ -29,6 +29,14 @@ import { QuestionCardComponent } from '../../components/question-card/question-c
 import { GameService } from 'src/app/core/services/game-service';
 import { StarsAnimationComponent } from '../../components/animations/stars/stars-animation.component';
 
+/** Directions shown on the distance card; walking/arrow are null while the travel heading is unknown. */
+interface StationDirection {
+  toStation: string;
+  walking: string | null;
+  /** CSS rotation for the `navigate` icon, relative to the walking direction. */
+  arrowRotation: number | null;
+}
+
 @Component({
   selector: 'app-station',
   templateUrl: './station.page.html',
@@ -57,8 +65,7 @@ import { StarsAnimationComponent } from '../../components/animations/stars/stars
 export class StationPage implements OnInit {
   station: Station;
   question: Question | undefined;
-  heading: Observable<string> = new Observable<string>();
-  headingToStation: string = '';
+  direction: Observable<StationDirection | null> = new Observable<StationDirection | null>();
   distanceToStation: Observable<number> = new Observable<number>();
   inRadius!: Signal<boolean>;
   showQuestionCard: boolean = true;
@@ -127,23 +134,23 @@ export class StationPage implements OnInit {
       ),
       { initialValue: false }
     );
-    this.heading = position$.pipe(
-      map(
-        position => {
-          if (position) {
-            this.headingToStation = this.locationService.degreesToCompass(
-              headingTo(
-                { lat: position.coords.latitude, lon: position.coords.longitude },
-                { lat: this.station.positionLat, lon: this.station.positionLng }
-              )
-            );
-            return this.locationService.degreesToCompass(position.coords.heading);
-          } else {
-            return 'unklar';
-          }
-        },
-        { defaultValue: 'unklar' }
-      )
+    this.direction = position$.pipe(
+      map(position => {
+        if (!position) return null;
+        const bearing = headingTo(
+          { lat: position.coords.latitude, lon: position.coords.longitude },
+          { lat: this.station.positionLat, lon: this.station.positionLng }
+        );
+        // Geolocation reports heading as null (unknown) or NaN (standing still).
+        const heading = position.coords.heading;
+        const walking = heading !== null && Number.isFinite(heading) ? heading : null;
+        return {
+          toStation: this.locationService.degreesToCompass(bearing),
+          walking: walking === null ? null : this.locationService.degreesToCompass(walking),
+          // The icon itself points north-east, hence the -45° offset.
+          arrowRotation: walking === null ? null : bearing - walking - 45,
+        };
+      })
     );
   }
   handleAnswerSubmission(event: any) {

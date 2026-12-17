@@ -8,14 +8,6 @@
 </ion-header>
 
 <ion-content [fullscreen]="true" class="station-content">
-  <ion-header [translucent]="true">
-    <ion-toolbar color="primary">
-      <ion-buttons slot="start">
-        <ion-back-button defaultHref="/map"></ion-back-button>
-      </ion-buttons>
-      <ion-title>Station {{ station.id }}</ion-title>
-    </ion-toolbar>
-  </ion-header>
   <!-- Hero Image Section -->
   <div class="hero-section">
     <img [src]="station.imageUrl" [alt]="station.title" class="station-image" />
@@ -63,11 +55,19 @@
         </ion-card-title>
       </ion-card-header>
       <ion-card-content>
-        <ion-icon name="navigate" [style]="{ 'font-size': '4rem', rotate: '-45deg' }"></ion-icon>
-        @if ((heading | async) !== 'Unknown') {
-          <p>Du läufst in folgende Richtung: {{ heading | async }}°</p>
+        @if (direction | async; as d) {
+          @if (d.arrowRotation !== null) {
+            <ion-icon
+              name="navigate"
+              style="font-size: 4rem"
+              [style.rotate.deg]="d.arrowRotation"
+            ></ion-icon>
+          }
+          @if (d.walking) {
+            <p>Du läufst in folgende Richtung: {{ d.walking }}</p>
+          }
+          <p>Die Station befindet sich in Richtung: {{ d.toStation }}</p>
         }
-        <p>Die Station befindet sich in Richtung: {{ headingToStation }}</p>
         <p>Die Entfernung beträgt {{ distanceToStation | async | number: '1.0-0' }} m</p>
       </ion-card-content>
     </ion-card>

@@ -149,8 +149,8 @@ export class LocationService {
    * @returns Compass direction string (N, NNE, NE, ENE, E, etc.)
    */
   degreesToCompass(degrees: number | null | undefined): string {
-    if (degrees === null || degrees === undefined) {
-      return 'Unknown';
+    if (degrees === null || degrees === undefined || !Number.isFinite(degrees)) {
+      return 'unklar';
     }
 
     // Normalize degrees to 0-360 range
