@@ -1,6 +1,7 @@
 import { Component, OnInit, Input, Output, EventEmitter, OnChanges } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import {
   IonCard,
   IonCardHeader,
@@ -46,6 +47,7 @@ export interface QuestionAnswer {
     IonLabel,
     IonInput,
     IonButton,
+    RouterLink,
   ],
 })
 export class QuestionCardComponent implements OnInit, OnChanges {

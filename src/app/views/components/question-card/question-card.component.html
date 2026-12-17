@@ -159,7 +159,7 @@
       <!-- Submit Button -->
       @if (!isAnswered && question.type !== 'external') {
         <ion-button expand="block" color="primary" class="submit-button" (click)="submitAnswer()">
-          <ion-icon name="question-mark-circle" slot="start"> </ion-icon>
+          <ion-icon name="help-circle" slot="start"> </ion-icon>
           <span> Überprüfen </span>
         </ion-button>
       }
@@ -184,9 +184,7 @@
           (click)="resetQuestion()"
         >
           <ion-icon name="refresh" slot="start"></ion-icon>
-          <span *ngIf="!isLastAttempt"
-            >Nochmal versuchen ({{ retriesLeft - 1 }} Versuche übrig)</span
-          >
+          <span *ngIf="!isLastAttempt">Nochmal versuchen ({{ retriesLeft }} Versuche übrig)</span>
           <span *ngIf="isLastAttempt">Letzter Versuch!</span>
         </ion-button>
       }
@@ -208,6 +206,10 @@
             <p>
               Keine Sorge! Du kannst zur nächsten Station weitergehen und dort dein Wissen testen.
             </p>
+            <ion-button expand="block" color="primary" routerLink="/map">
+              <ion-icon name="home-outline" slot="start"></ion-icon>
+              Zur Karte
+            </ion-button>
           </div>
         </div>
       }

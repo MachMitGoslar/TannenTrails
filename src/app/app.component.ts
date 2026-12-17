@@ -20,6 +20,7 @@ import {
   // Information icons
   informationCircle,
   informationCircleOutline,
+  helpCircle,
   helpCircleOutline,
   warning,
 
@@ -40,6 +41,7 @@ import {
 
   // Utility icons
   add,
+  ellipse,
   ellipseOutline,
   closeCircleOutline,
 } from 'ionicons/icons';
@@ -66,6 +68,7 @@ export class AppComponent {
       checkmark: checkmark,
       'checkmark-circle': checkmarkCircle,
       'checkmark-circle-outline': checkmarkCircleOutline,
+      ellipse: ellipse,
       'ellipse-outline': ellipseOutline,
       close: close,
       'close-circle': closeCircle,
@@ -74,6 +77,7 @@ export class AppComponent {
       // Information icons
       'information-circle': informationCircle,
       'information-circle-outline': informationCircleOutline,
+      'help-circle': helpCircle,
       'help-circle-outline': helpCircleOutline,
       warning: warning,
 
