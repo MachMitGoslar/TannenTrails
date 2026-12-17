@@ -1,4 +1,5 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnInit, Signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
@@ -21,7 +22,7 @@ import { Station } from 'src/app/core/models/station.model';
 import { StationData, QuestionData } from 'src/app/core/models/dataset';
 import { ActivatedRoute } from '@angular/router';
 import { MultipleChoiceQuestion, Question } from 'src/app/core/models/questions.model';
-import { map, Observable } from 'rxjs';
+import { map, Observable, takeWhile } from 'rxjs';
 import { LocationService } from 'src/app/core/services/location-service';
 import { headingTo, insideCircle } from 'geolocation-utils';
 import { QuestionCardComponent } from '../../components/question-card/question-card.component';
@@ -59,7 +60,7 @@ export class StationPage implements OnInit {
   heading: Observable<string> = new Observable<string>();
   headingToStation: string = '';
   distanceToStation: Observable<number> = new Observable<number>();
-  inRadius: boolean = false;
+  inRadius!: Signal<boolean>;
   showQuestionCard: boolean = true;
   successAnimationDone: boolean = false;
   questionAnsweredSuccessfully: boolean = false;
@@ -104,22 +105,27 @@ export class StationPage implements OnInit {
     const position$ = this.locationService.my_position$;
 
     this.distanceToStation = position$.pipe(
-      map(position => {
-        if (position) {
-          let distance = station_pos.distanceTo(
-            L.latLng(position.coords.latitude, position.coords.longitude)
-          );
-          this.inRadius = insideCircle(
-            { lat: position.coords.latitude, lon: position.coords.longitude },
-            { lat: this.station.positionLat, lon: this.station.positionLng },
-            this.station.radius
-          );
-
-          return distance;
-        } else {
-          return Infinity;
-        }
-      })
+      map(position =>
+        position
+          ? station_pos.distanceTo(L.latLng(position.coords.latitude, position.coords.longitude))
+          : Infinity
+      )
+    );
+    // Latches: once reached, the question stays open even if GPS drifts back outside the radius.
+    this.inRadius = toSignal(
+      position$.pipe(
+        map(
+          position =>
+            position !== null &&
+            insideCircle(
+              { lat: position.coords.latitude, lon: position.coords.longitude },
+              { lat: this.station.positionLat, lon: this.station.positionLng },
+              this.station.radius
+            )
+        ),
+        takeWhile(inRadius => !inRadius, true)
+      ),
+      { initialValue: false }
     );
     this.heading = position$.pipe(
       map(

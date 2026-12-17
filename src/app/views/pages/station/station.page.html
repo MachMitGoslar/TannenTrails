@@ -41,7 +41,7 @@
       </ion-card-content>
     </ion-card>
 
-    @if (question && inRadius && !successAnimationDone) {
+    @if (question && inRadius() && !successAnimationDone) {
       <div class="question-container" style="position: relative">
         <app-question-card [question]="question" (answerSubmitted)="handleAnswerSubmission($event)">
         </app-question-card>
@@ -55,7 +55,7 @@
     }
 
     <!-- DistanceCard -->
-    <ion-card class="distance-card" *ngIf="!inRadius && !successAnimationDone">
+    <ion-card class="distance-card" *ngIf="!inRadius() && !successAnimationDone">
       <ion-card-header>
         <ion-card-title>
           <ion-icon name="compass-outline"></ion-icon>
