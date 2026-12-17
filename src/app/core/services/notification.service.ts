@@ -4,7 +4,6 @@ import {
   NotificationConfig,
   NotificationType,
 } from '../../views/components/notfication/notfication.component';
-import { Geolocation } from '@capacitor/geolocation';
 import { LocationService } from './location-service';
 
 export interface ActiveNotification extends NotificationConfig {

@@ -33,8 +33,7 @@ jobs:
               { name: 'enhancement', color: 'a2eeef', description: 'Verbesserung' },
               { name: 'bug', color: 'd73a4a', description: 'Fehlerbehebung' },
               { name: 'ionic', color: '3880ff', description: 'Ionic Framework bezogen' },
-              { name: 'angular', color: 'dd0031', description: 'Angular Framework bezogen' },
-              { name: 'capacitor', color: '119eff', description: 'Capacitor bezogen' }
+              { name: 'angular', color: 'dd0031', description: 'Angular Framework bezogen' }
             ];
             
             for (const label of labels) {

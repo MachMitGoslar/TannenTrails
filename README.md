@@ -9,7 +9,6 @@
 [![Ionic](https://img.shields.io/badge/Ionic-8.0.0-3880FF?style=for-the-badge&logo=ionic)](https://ionicframework.com/)
 [![Angular](https://img.shields.io/badge/Angular-20.0.0-DD0031?style=for-the-badge&logo=angular)](https://angular.io/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.8.0-007ACC?style=for-the-badge&logo=typescript)](https://www.typescriptlang.org/)
-[![Capacitor](https://img.shields.io/badge/Capacitor-7.4.4-119EFF?style=for-the-badge&logo=capacitor)](https://capacitorjs.com/)
 
 </div>
 
@@ -23,7 +22,7 @@ TannenTails ist eine moderne, interaktive mobile Anwendung, die Besucher durch d
 - **📍 Standort-basierte Stationen** - Automatische Erkennung von Waldstationen
 - **🧩 Interaktive Rätsel** - Multiple Choice, True/False und Schätzfragen
 - **🌟 Erfolgs-Animationen** - Belohnungen mit goldenen Sternen-Explosionen
-- **📱 Cross-Platform** - Läuft auf Web, iOS und Android
+- **📱 Mobil im Browser** - Läuft als Web-App auf Smartphone und Desktop
 - **🎨 Modernes Design** - Glass Morphism und handschriftliche Effekte
 - **🔔 Smart Notifications** - Informative Benachrichtigungen
 - **♿ Accessibility** - Unterstützt Barrierefreiheit
@@ -37,7 +36,6 @@ TannenTails ist eine moderne, interaktive mobile Anwendung, die Besucher durch d
 
 ### Mapping & Location
 - **[Leaflet](https://leafletjs.com/)** - Interactive maps
-- **[Capacitor Geolocation](https://capacitorjs.com/docs/apis/geolocation)** - GPS functionality
 - **[Geolocation Utils](https://www.npmjs.com/package/geolocation-utils)** - Distance calculations
 
 ### Styling & Animation
@@ -93,7 +91,6 @@ TannenTails/
 │   │   ├── pr-main.yml             # Pull request workflow
 │   │   └── create-labels.yml       # Auto-label creation
 │   └── PULL_REQUEST_TEMPLATE/       # PR templates
-└── capacitor.config.ts              # Capacitor configuration
 ```
 
 ## 🛠️ Installation & Setup
@@ -103,7 +100,6 @@ TannenTails/
 - **Node.js** (v18 oder höher)
 - **npm** oder **yarn**
 - **Ionic CLI** (`npm install -g @ionic/cli`)
-- **Capacitor CLI** (wird automatisch installiert)
 
 ### 1. Repository klonen
 
@@ -126,25 +122,10 @@ ionic serve
 
 Die App ist nun unter `http://localhost:8100` verfügbar.
 
-## 📱 Platform-spezifische Builds
+## 📦 Production Build
 
-### Web Build
 ```bash
 ionic build --prod
-```
-
-### Android Build
-```bash
-ionic cap add android
-ionic cap sync android
-ionic cap open android
-```
-
-### iOS Build
-```bash
-ionic cap add ios
-ionic cap sync ios
-ionic cap open ios
 ```
 
 ## 🧪 Testing
@@ -185,8 +166,7 @@ npm run lint
 - Verschiedene Kartenprovider
 
 ### GPS & Standorterkennung
-- Native Geolocation API (Web)
-- Capacitor Geolocation (Mobile)
+- Browser Geolocation API
 - Standort-basierte Station Detection (25 m Radius)
 - Intelligente Permissions-Verwaltung
 - **GPS Mock Mode** — `LocationService.watchPosition(true)` spielt die aufgezeichneten Pfad-Koordinaten ab (1 s Takt), um den Trail ohne physische Bewegung zu testen
@@ -254,21 +234,6 @@ export const environment = {
 ```
 
 Do not commit real API keys. Replace values with your own Firebase project credentials.
-
-### Capacitor Config
-```typescript
-// capacitor.config.ts
-const config: CapacitorConfig = {
-  appId: 'com.tannentails.app',
-  appName: 'TannenTails',
-  webDir: 'dist',
-  plugins: {
-    Geolocation: {
-      permissions: ['location']
-    }
-  }
-};
-```
 
 ## 🚀 CI/CD Pipeline
 

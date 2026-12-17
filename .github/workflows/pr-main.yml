@@ -98,9 +98,6 @@ jobs:
     name: 'Build Tests'
     runs-on: ubuntu-latest
     if: github.event.pull_request.draft == false
-    strategy:
-      matrix:
-        build-target: [ 'web', 'android' ]
 
     steps:
       - name: 'Repository auschecken'
@@ -126,20 +123,11 @@ jobs:
         run: npm ci
 
       - name: 'Web Build testen'
-        if: matrix.build-target == 'web'
         run: |
           ionic build --prod
           echo "✅ Web Build erfolgreich"
 
-      - name: 'Android Build vorbereiten'
-        if: matrix.build-target == 'android'
-        run: |
-          ionic cap add android
-          ionic cap sync android
-          echo "✅ Android Build Vorbereitung erfolgreich"
-
       - name: 'Build Artefakte hochladen'
-        if: matrix.build-target == 'web'
         uses: actions/upload-artifact@v4
         with:
           name: web-build-${{ github.sha }}
