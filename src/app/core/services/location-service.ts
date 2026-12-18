@@ -1,105 +1,126 @@
-import { inject, Injectable } from '@angular/core';
-import { Platform } from '@ionic/angular';
+import { Injectable } from '@angular/core';
 import { Observable, BehaviorSubject, map } from 'rxjs';
-import { Geolocation, Position, PermissionStatus } from '@capacitor/geolocation';
 import { PathData } from '../models/dataset';
 import { insideCircle } from 'geolocation-utils';
+import { environment } from 'src/environments/environment';
+
+/** Subset of the browser's GeolocationPosition; also produced by the GPS mock. */
+export interface Position {
+  timestamp: number;
+  coords: Pick<
+    GeolocationCoordinates,
+    'latitude' | 'longitude' | 'accuracy' | 'altitude' | 'altitudeAccuracy' | 'heading' | 'speed'
+  >;
+}
 
 @Injectable({
   providedIn: 'root',
 })
 export class LocationService {
-  private platform = inject(Platform);
   private permissionGranted: boolean = false;
   public permissionGranted$: BehaviorSubject<boolean> = new BehaviorSubject<boolean>(false);
   public my_position$: BehaviorSubject<Position | null> = new BehaviorSubject<Position | null>(
     null
   );
-  private currentWatchId: string | number | null = null;
+  /** Code of the last GeolocationPositionError; reset to null by the next valid position. */
+  public positionError$: BehaviorSubject<number | null> = new BehaviorSubject<number | null>(null);
+  private currentWatchId: number | null = null;
+  private mockIntervalId: ReturnType<typeof setInterval> | null = null;
 
   constructor() {}
 
   checkPermissionStatus() {
-    if (!this.platform.is('hybrid')) {
-      navigator.geolocation.getCurrentPosition(
-        position => {
-          console.log('Position obtained for permission check:', position);
-          this.permissionGranted$.next(true);
-          this.permissionGranted = true;
-        },
-        error => {
-          console.error('Error obtaining position for permission check:', error);
-          this.permissionGranted$.next(false);
-          this.permissionGranted = false;
-        },
-        { enableHighAccuracy: false, timeout: 5000, maximumAge: 0 }
-      );
+    navigator.geolocation.getCurrentPosition(
+      position => {
+        console.log('Position obtained for permission check:', position);
+        this.permissionGranted$.next(true);
+        this.permissionGranted = true;
+      },
+      error => {
+        console.error('Error obtaining position for permission check:', error);
+        this.permissionGranted$.next(false);
+        this.permissionGranted = false;
+      },
+      { enableHighAccuracy: false, timeout: 5000, maximumAge: 0 }
+    );
 
-      navigator.permissions.query({ name: 'geolocation' }).then(permissionStatus => {
-        const isGranted = permissionStatus.state === 'granted';
-        this.permissionGranted$.next(isGranted);
-        this.permissionGranted = isGranted;
-        permissionStatus.addEventListener('change', () => {
-          this.permissionGranted$.next(permissionStatus.state === 'granted');
-          this.permissionGranted = permissionStatus.state === 'granted';
-          console.log('Geolocation permission changed to:', permissionStatus.state);
-        });
+    navigator.permissions.query({ name: 'geolocation' }).then(permissionStatus => {
+      const isGranted = permissionStatus.state === 'granted';
+      this.permissionGranted$.next(isGranted);
+      this.permissionGranted = isGranted;
+      permissionStatus.addEventListener('change', () => {
+        this.permissionGranted$.next(permissionStatus.state === 'granted');
+        this.permissionGranted = permissionStatus.state === 'granted';
+        console.log('Geolocation permission changed to:', permissionStatus.state);
       });
-
-      // Listen for permission changes
-    } else {
-      Geolocation.checkPermissions().then(
-        permission => {
-          const isGranted = permission.location === 'granted';
-          this.permissionGranted$.next(isGranted);
-          this.permissionGranted = isGranted;
-        },
-        error => {
-          console.error('Error checking geolocation permissions:', error);
-          this.permissionGranted$.next(false);
-          this.permissionGranted = false;
-        }
-      );
-    }
+    });
     return this.permissionGranted$.asObservable();
   }
 
-  private mockIntervalId?: ReturnType<typeof setInterval>;
-
-  watchPosition(mock: boolean = false): Observable<Position | null> {
-    if (mock) {
-      const data = PathData;
-      let index = 0;
-
-      if (this.mockIntervalId) clearInterval(this.mockIntervalId);
-
-      this.mockIntervalId = setInterval(() => {
-        const cur = data[index];
-        const next = data[(index + 1) % data.length];
-        const heading = this.bearingBetween(cur[0], cur[1], next[0], next[1]);
-
-        this.my_position$.next({
-          coords: {
-            latitude: cur[0],
-            longitude: cur[1],
-            accuracy: 5,
-            altitude: null,
-            altitudeAccuracy: null,
-            heading,
-            speed: 1.4, // ~5 km/h walking speed
-          },
-          timestamp: Date.now(),
-        });
-
-        index = (index + 1) % data.length;
-      }, 800); // slightly faster than real-time for easy testing
-
-      return this.my_position$.asObservable();
+  /**
+   * Starts position updates into `my_position$`. Idempotent: at most one browser watch
+   * (or, with `environment.mockGps`, one mock interval) runs at a time.
+   */
+  startTracking(): void {
+    if (environment.mockGps) {
+      this.startMock();
+      return;
+    }
+    if (this.currentWatchId !== null) return;
+    if (!navigator.geolocation) {
+      console.error('Geolocation is not supported by this browser');
+      return;
     }
 
-    this.setupPositionObservable();
+    this.currentWatchId = navigator.geolocation.watchPosition(
+      position => {
+        if (this.positionError$.value !== null) this.positionError$.next(null);
+        this.my_position$.next(position);
+      },
+      error => {
+        // Do NOT call my_position$.error() — that would permanently terminate the BehaviorSubject
+        console.error('Browser geolocation error:', error);
+        this.positionError$.next(error.code);
+        // The browser ends the watch on PERMISSION_DENIED; allow the next startTracking() to retry.
+        if (error.code === error.PERMISSION_DENIED && this.currentWatchId !== null) {
+          navigator.geolocation.clearWatch(this.currentWatchId);
+          this.currentWatchId = null;
+        }
+      },
+      {
+        enableHighAccuracy: true,
+        timeout: 10000,
+        maximumAge: 5000,
+      }
+    );
+  }
 
-    return this.my_position$.asObservable();
+  private startMock(): void {
+    if (this.mockIntervalId !== null) return;
+
+    const data = PathData;
+    let index = 0;
+
+    this.mockIntervalId = setInterval(() => {
+      const cur = data[index];
+      const next = data[(index + 1) % data.length];
+      const heading = this.bearingBetween(cur[0], cur[1], next[0], next[1]);
+
+      this.my_position$.next({
+        coords: {
+          latitude: cur[0],
+          longitude: cur[1],
+          accuracy: 5,
+          altitude: null,
+          altitudeAccuracy: null,
+          heading,
+          speed: 1.4, // ~5 km/h walking speed
+        },
+        timestamp: Date.now(),
+      });
+
+      index = (index + 1) % data.length;
+    }, 800); // slightly faster than real-time for easy testing
   }
 
   private bearingBetween(lat1: number, lng1: number, lat2: number, lng2: number): number {
@@ -109,70 +130,6 @@ export class LocationService {
     const y = Math.sin(Δλ) * Math.cos(φ2);
     const x = Math.cos(φ1) * Math.sin(φ2) - Math.sin(φ1) * Math.cos(φ2) * Math.cos(Δλ);
     return ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360;
-  }
-
-  setupPositionObservable() {
-    if (!this.platform.is('hybrid')) {
-      // Use browser native geolocation API
-      if (!navigator.geolocation) {
-        console.error('Geolocation is not supported by this browser');
-        return;
-      }
-
-      this.currentWatchId = navigator.geolocation.watchPosition(
-        position => {
-          // Convert browser GeolocationPosition to Capacitor Position format
-          const capacitorPosition: Position = {
-            timestamp: position.timestamp,
-            coords: {
-              latitude: position.coords.latitude,
-              longitude: position.coords.longitude,
-              accuracy: position.coords.accuracy,
-              altitudeAccuracy: position.coords.altitudeAccuracy || undefined,
-              altitude: position.coords.altitude,
-              speed: position.coords.speed,
-              heading: position.coords.heading,
-            },
-          };
-          this.my_position$!.next(capacitorPosition);
-        },
-        error => {
-          // Log but do NOT call .error() — that would permanently terminate the BehaviorSubject
-          console.error('Browser geolocation error:', error);
-        },
-        {
-          enableHighAccuracy: true,
-          timeout: 10000,
-          maximumAge: 5000,
-        }
-      );
-    } else {
-      // Use Capacitor geolocation for mobile apps
-      // Clear any existing watch
-      if (this.currentWatchId) {
-        if (typeof this.currentWatchId === 'number') {
-          navigator.geolocation.clearWatch(this.currentWatchId);
-        }
-      }
-
-      Geolocation.watchPosition(
-        {
-          enableHighAccuracy: true,
-          timeout: 10000,
-          maximumAge: 5000,
-        },
-        (position, err) => {
-          if (err) {
-            // Log but do NOT call .error() — that would permanently terminate the BehaviorSubject
-            console.error('Capacitor geolocation error:', err);
-          } else if (position) {
-            this.my_position$!.next(position);
-          }
-        }
-      ).then(capacitorWatchId => {
-        this.currentWatchId = capacitorWatchId;
-      });
-    }
   }
 
   setupDistanceObserver(latLng: L.LatLng, radius: number): Observable<boolean> {
@@ -192,8 +149,8 @@ export class LocationService {
    * @returns Compass direction string (N, NNE, NE, ENE, E, etc.)
    */
   degreesToCompass(degrees: number | null | undefined): string {
-    if (degrees === null || degrees === undefined) {
-      return 'Unknown';
+    if (degrees === null || degrees === undefined || !Number.isFinite(degrees)) {
+      return 'unklar';
     }
 
     // Normalize degrees to 0-360 range

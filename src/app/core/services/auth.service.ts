@@ -134,30 +134,8 @@ export class AuthService {
       });
       provider.addScope('offline_access email profile openid');
       signInWithPopup(this.auth, provider)
-        .then(result => {
-          // This gives you a Nextcloud Access Token. You can use it to access the Nextcloud API.
-          const credential = OAuthProvider.credentialFromResult(result);
-          const token = credential?.accessToken;
-
-          console.log('OICD2 login successful, token:', token);
-          console.log('User info:', result);
-
-          fetch('https://preview.backend.goslar-id.ceconsoft.de/connect/userinfo', {
-            method: 'GET',
-            headers: {
-              Authorization: `Bearer ${token}`,
-            },
-          })
-            .then(response => response.json())
-            .then(data => {
-              console.log('User info from OICD provider:', data);
-            })
-            .catch(error => {
-              console.error('Error fetching user info from OICD provider:', error);
-            });
-
-          // The signed-in user info.
-          const user = result.user;
+        .then(() => {
+          console.log('OICD2 login successful');
         })
         .catch(error => {
           console.error('OICD2 login error:', error);

@@ -270,25 +270,6 @@ ion-button {
   }
 }
 
-// Loading State
-.loading-container {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  height: 200px;
-  color: var(--ion-color-medium);
-
-  ion-spinner {
-    margin-bottom: 16px;
-  }
-
-  p {
-    font-size: 1rem;
-    margin: 0;
-  }
-}
-
 // Animations
 @keyframes slideUpFadeIn {
   from {

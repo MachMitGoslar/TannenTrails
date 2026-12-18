@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { stationExistsGuard } from './views/pages/station/station-exists.guard';
 
 export const routes: Routes = [
   {
@@ -12,6 +13,7 @@ export const routes: Routes = [
   },
   {
     path: 'station/:id',
+    canActivate: [stationExistsGuard],
     loadComponent: () => import('./views/pages/station/station.page').then(m => m.StationPage),
   },
   {

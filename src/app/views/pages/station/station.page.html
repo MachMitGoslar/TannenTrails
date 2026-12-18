@@ -8,16 +8,8 @@
 </ion-header>
 
 <ion-content [fullscreen]="true" class="station-content">
-  <ion-header [translucent]="true">
-    <ion-toolbar color="primary">
-      <ion-buttons slot="start">
-        <ion-back-button defaultHref="/map"></ion-back-button>
-      </ion-buttons>
-      <ion-title>Station {{ station.id }}</ion-title>
-    </ion-toolbar>
-  </ion-header>
   <!-- Hero Image Section -->
-  <div class="hero-section" *ngIf="station">
+  <div class="hero-section">
     <img [src]="station.imageUrl" [alt]="station.title" class="station-image" />
     <div class="hero-overlay">
       <div class="hero-header">
@@ -41,12 +33,9 @@
       </ion-card-content>
     </ion-card>
 
-    @if (station.question && inRadius && !successAnimationDone) {
+    @if (question && inRadius() && !successAnimationDone) {
       <div class="question-container" style="position: relative">
-        <app-question-card
-          [question]="station.question"
-          (answerSubmitted)="handleAnswerSubmission($event)"
-        >
+        <app-question-card [question]="question" (answerSubmitted)="handleAnswerSubmission($event)">
         </app-question-card>
 
         <app-stars-animation
@@ -58,7 +47,7 @@
     }
 
     <!-- DistanceCard -->
-    <ion-card class="distance-card" *ngIf="!inRadius && !successAnimationDone">
+    <ion-card class="distance-card" *ngIf="!inRadius() && !successAnimationDone">
       <ion-card-header>
         <ion-card-title>
           <ion-icon name="compass-outline"></ion-icon>
@@ -66,11 +55,19 @@
         </ion-card-title>
       </ion-card-header>
       <ion-card-content>
-        <ion-icon name="navigate" [style]="{ 'font-size': '4rem', rotate: '-45deg' }"></ion-icon>
-        @if ((heading | async) !== 'Unknown') {
-          <p>Du läufst in folgende Richtung: {{ heading | async }}°</p>
+        @if (direction | async; as d) {
+          @if (d.arrowRotation !== null) {
+            <ion-icon
+              name="navigate"
+              style="font-size: 4rem"
+              [style.rotate.deg]="d.arrowRotation"
+            ></ion-icon>
+          }
+          @if (d.walking) {
+            <p>Du läufst in folgende Richtung: {{ d.walking }}</p>
+          }
+          <p>Die Station befindet sich in Richtung: {{ d.toStation }}</p>
         }
-        <p>Die Station befindet sich in Richtung: {{ headingToStation }}</p>
         <p>Die Entfernung beträgt {{ distanceToStation | async | number: '1.0-0' }} m</p>
       </ion-card-content>
     </ion-card>
@@ -91,11 +88,5 @@
         </ion-button>
       </ion-card-content>
     </ion-card>
-  </div>
-
-  <!-- Loading State -->
-  <div class="loading-container" *ngIf="!station">
-    <ion-spinner name="crescent"></ion-spinner>
-    <p>Station wird geladen...</p>
   </div>
 </ion-content>
